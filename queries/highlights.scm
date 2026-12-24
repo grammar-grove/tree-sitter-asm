@@ -26,6 +26,8 @@
 
 (string) @string
 
+(macro_mark) @keyword.directive
+
 ; Keywords
 [
   "byte"
@@ -33,6 +35,14 @@
   "dword"
   "qword"
   "ptr"
+  "BYTE"
+  "WORD"
+  "DWORD"
+  "QWORD"
+  "PTR"
+  "offset"
+  "OFFSET"
+  "bits"
   "rel"
   "label"
   "const"
@@ -48,6 +58,8 @@
   "|"
   "^"
   "&"
+  "<<"
+  ">>"
 ] @operator
 
 [

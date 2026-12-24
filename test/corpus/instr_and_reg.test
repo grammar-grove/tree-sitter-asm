@@ -3,73 +3,85 @@ Instruction -- No args
 ==========
 MOVLPS
 ---
+
 (program
-    (instruction kind: (word)))
+  (instruction
+    kind: (word)))
 
 ==========
 Instruction -- One reg arg
 ==========
 pushq %rbp
 ---
+
 (program
-      (instruction
-            kind: (word)
-            (ident (reg))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg))))
 
 ==========
 Instruction -- Two reg args
 ==========
 pushq %rbp, %rbp
 ---
+
 (program
-      (instruction
-            kind: (word)
-            (ident (reg))
-            (ident (reg))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg))
+    (ident
+      (reg))))
 
 ==========
 Instruction -- Pointer offset arg, reg arg
 ==========
 movzbl	-1(%rbp), %eax
 ---
+
 (program
-    (instruction
-        kind: (word)
-        (ptr
-            (int)
-            (reg))
-        (ident (reg))))
+  (instruction
+    kind: (word)
+    (ptr
+      disp: (int)
+      (reg))
+    (ident
+      (reg))))
 
 ==========
 Instruction -- Integer immediate arg, reg arg (GAS x86)
 ==========
 andl	$15, %eax
 ---
+
 (program
-    (instruction
-        kind: (word)
-        (int)
-        (ident (reg))))
+  (instruction
+    kind: (word)
+    (int)
+    (ident
+      (reg))))
 
 ==========
 Instruction -- Reg arg, Integer immediate arg (ARM A64)
 ==========
 mov X10, #1
 ---
-(program
-    (instruction
-        (word)
-        (ident
-            (reg
-                (word)))
-        (int)))
 
+(program
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (int)))
 
 ==========
 Instruction -- Reg arg, reg arg, address pointer with register and negative integer immediate arg, followed by exclmation mark (ARM A64)
 ==========
 stp w0, w1, [sp, #-16]!
 ---
+
 (program
   (instruction
     (word)
@@ -84,12 +96,12 @@ stp w0, w1, [sp, #-16]!
         (word))
       (int))))
 
-
 ==========
 Instruction -- Reg arg, address pointer with register and integer immediate arg (ARM A64)
 ==========
 ldr x8, [sp, #8]
 ---
+
 (program
   (instruction
     (word)
@@ -106,6 +118,7 @@ Instruction -- Reg arg, address pointer with register only (ARM A64)
 ==========
 ldr x8, [sp]
 ---
+
 (program
   (instruction
     (word)
@@ -121,21 +134,23 @@ Instruction -- Reg arg, section address arg (ARM A64)
 ==========
 adr X1, helloworld
 ---
+
 (program
-    (instruction
-        (word)
-        (ident
-            (reg
-                (word)))
-         (ident
-              (reg
-              (word)))))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))))
 
 ==========
 Instruction -- List of registers with range (ARMv7)
 ==========
 PUSH { V1, V2, V3-V5, LR }
 ---
+
 (program
   (instruction
     (word)
@@ -156,30 +171,33 @@ Instruction -- Section address arg, reg arg (GAS x86)
 ==========
 mov $msg, %ecx
 ---
+
 (program
-    (instruction
-        (word)
-        (ident
-            (reg
-                (address)))
-         (ident
-              (reg))))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (address)))
+    (ident
+      (reg))))
 
 ==========
 Instruction -- Dotted label arg
 ==========
 jne	.L5
 ---
+
 (program
-    (instruction
-        kind: (word)
-        (ident)))
+  (instruction
+    kind: (word)
+    (ident)))
 
 ==========
 Instruction -- Reg arg, address arg (ARMv7)
 ==========
 LDR A1, =addr
 ---
+
 (program
   (instruction
     (word)
@@ -403,6 +421,7 @@ Instruction -- Reg arg, address pointer with register offset (ARMv7)
 ==========
 LDR A3, [A1, V2]
 ---
+
 (program
   (instruction
     (word)
@@ -420,6 +439,7 @@ Instruction -- Reg arg, address pointer with register offset and shift, pre-incr
 ==========
 LDR A3, [A1, V2, LSL#2]!
 ---
+
 (program
   (instruction
     (word)
@@ -440,6 +460,7 @@ Instruction -- Reg arg, address pointer with register offset and shift, post-inc
 ==========
 LDR A3, [A2], V3, LSL#2
 ---
+
 (program
   (instruction
     (word)
@@ -460,9 +481,10 @@ Instruction -- Instruction with dot in the middle (RVV)
 ==========
 vse32.v v8, (a2)
 ---
+
 (program
   (instruction
-    kind: (op)
+    kind: (word)
     (ident
       (reg
         (word)))
@@ -475,9 +497,10 @@ Instruction -- Instruction with mask flag (RVV)
 ==========
 vle32 v4, (a3), v0.t
 ---
+
 (program
   (instruction
-    (op)
+    (word)
     (ident
       (reg
         (word)))
@@ -490,7 +513,7 @@ vle32 v4, (a3), v0.t
 
 ==========
 Instruction -- define
-=========
+==========
 %define ENDL 0x0D, 0x0A
 
 ---
@@ -504,7 +527,7 @@ Instruction -- define
 
 ==========
 Instruction -- macro
-=========
+==========
 %macro LinearToSegOffset 4
 
     mov %3, %1      ; linear address to eax
@@ -515,6 +538,7 @@ Instruction -- macro
 
 %endmacro
 ---
+
 (program
   (macro
     (macro_mark)

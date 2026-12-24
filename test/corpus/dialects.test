@@ -1,0 +1,316 @@
+==================
+Hash comment after an instruction without operands
+==================
+ret # done
+nop#done
+---
+
+(program
+  (instruction
+    (word))
+  (line_comment)
+  (instruction
+    (word))
+  (line_comment))
+
+==================
+Hash comment after one operand
+==================
+inc %edi #second
+---
+
+(program
+  (instruction
+    (word)
+    (ident
+      (reg)))
+  (line_comment))
+
+==================
+Negative and complemented immediates
+==================
+movq $-1, %rax
+mov x0, #-16
+.quad ~2
+---
+
+(program
+  (instruction
+    (word)
+    (int)
+    (ident
+      (reg)))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (int))
+  (meta
+    (meta_ident)
+    (int)))
+
+==================
+NASM defines with comma lists
+==================
+%define ENDL 0x0D, 0x0A
+%include "io.inc"
+---
+
+(program
+  (macro
+    (macro_mark)
+    (word)
+    (int)
+    (int))
+  (macro
+    (macro_mark)
+    (string)))
+
+==================
+Scaled index addressing
+==================
+leaq (%rdi,%rsi,4), %rax
+movl -4(%rbp,%rcx,8), %eax
+mov rax, [rbx+rcx*4+8]
+---
+
+(program
+  (instruction
+    (word)
+    (ptr
+      (reg)
+      (reg))
+    (ident
+      (reg)))
+  (instruction
+    (word)
+    (ptr
+      (int)
+      (reg)
+      (reg))
+    (ident
+      (reg)))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word))
+      (ident
+        (reg
+          (word)))
+      (int)
+      (int))))
+
+==================
+Symbol displacement, segment override and indirect jump
+==================
+leaq msg(%rip), %rsi
+movq %fs:0x28, %rax
+jmp *%rax
+call *(start-8)
+---
+
+(program
+  (instruction
+    (word)
+    (ptr
+      (ident
+        (reg
+          (word)))
+      (reg))
+    (ident
+      (reg)))
+  (instruction
+    (word)
+    (ptr
+      (reg)
+      (int))
+    (ident
+      (reg)))
+  (instruction
+    (word)
+    (ptr
+      (reg)))
+  (instruction
+    (word)
+    (tc_infix
+      (ident
+        (reg
+          (word)))
+      (int))))
+
+==================
+Parenthesized immediate expression
+==================
+movw $(SEG<<3), %ax
+---
+
+(program
+  (instruction
+    (word)
+    (tc_infix
+      (ident
+        (reg
+          (word)))
+      (int))
+    (ident
+      (reg))))
+
+==================
+Relocations and float immediates
+==================
+callq printf@PLT
+add x0, x0, :lo12:msg
+fmov d1, #1.5
+---
+
+(program
+  (instruction
+    (word)
+    (ident))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (float)))
+
+==================
+Directives with mixed operands
+==================
+.section .rodata,"a",@progbits
+.type main, @function
+.p2align 4,,15
+.cfi_def_cfa_offset 16
+.macro sum from=0, to=5
+---
+
+(program
+  (meta
+    (meta_ident)
+    (ident
+      (meta_ident))
+    (string)
+    (ident))
+  (meta
+    (meta_ident)
+    (ident
+      (reg
+        (word)))
+    (ident))
+  (meta
+    (meta_ident)
+    (int)
+    (int))
+  (meta
+    (meta_ident)
+    (int))
+  (meta
+    (meta_ident)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (int)
+    (ident
+      (reg
+        (word)))
+    (int)))
+
+==================
+Label followed by an instruction, comment on the first line
+==================
+; header
+loop: decl %ecx
+---
+
+(program
+  (line_comment)
+  (label
+    (ident)
+    (instruction
+      (word)
+      (ident
+        (reg)))))
+
+==================
+GAS character immediate
+==================
+movb $'a, %al
+---
+
+(program
+  (instruction
+    (word)
+    (string)
+    (ident
+      (reg))))
+
+==================
+Macro parameter operand
+==================
+.long \from
+---
+
+(program
+  (meta
+    (meta_ident)
+    (ident
+      (reg))))
+
+==================
+Sized memory operand without ptr
+==================
+mov byte [rdi], 0
+mov DWORD PTR [rbp-4], 0
+---
+
+(program
+  (instruction
+    (word)
+    (ptr
+      (reg
+        (word)))
+    (int))
+  (instruction
+    (word)
+    (ptr
+      (reg
+        (word))
+      (int))
+    (int)))
+
+==================
+NASM length of the preceding data
+==================
+msg_len equ $ - msg
+---
+
+(program
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (tc_infix
+      (ident
+        (reg
+          (address)))
+      (ident
+        (reg
+          (word))))))

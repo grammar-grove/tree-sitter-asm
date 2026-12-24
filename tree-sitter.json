@@ -1,38 +1,27 @@
 {
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
   "grammars": [
     {
       "name": "asm",
       "camelcase": "Asm",
       "scope": "source.asm",
       "path": ".",
-      "file-types": [
-        "s",
-        "asm",
-        "assembly"
-      ],
-      "highlights": "queries/asm/highlights.scm",
-      "injections": "queries/asm/injections.scm"
+      "file-types": ["s", "asm", "assembly"],
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm"
     }
   ],
   "metadata": {
-    "version": "0.1.0",
+    "version": "0.25.0",
     "license": "MIT",
-    "description": "assembly grammar for tree-sitter",
+    "description": "Assembly grammar for tree-sitter",
     "authors": [
       {
         "name": "RubixDev"
       }
     ],
     "links": {
-      "repository": "https://github.com/RubixDev/tree-sitter-asm"
+      "repository": "https://github.com/grammar-grove/tree-sitter-asm"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true
   }
 }

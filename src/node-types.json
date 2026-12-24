@@ -1,5 +1,10 @@
 [
   {
+    "type": "address",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "bit_declaration",
     "named": true,
     "fields": {},
@@ -29,9 +34,17 @@
         ]
       },
       "value": {
-        "multiple": false,
+        "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
           {
             "type": "ident",
             "named": true
@@ -170,6 +183,10 @@
           "named": true
         },
         {
+          "type": "instruction",
+          "named": true
+        },
+        {
           "type": "meta",
           "named": true
         },
@@ -217,7 +234,7 @@
       },
       "variable": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "word",
@@ -257,6 +274,10 @@
         {
           "type": "tc_infix",
           "named": true
+        },
+        {
+          "type": "word",
+          "named": true
         }
       ]
     }
@@ -293,7 +314,23 @@
           "named": true
         },
         {
+          "type": "list",
+          "named": true
+        },
+        {
+          "type": "ptr",
+          "named": true
+        },
+        {
           "type": "string",
+          "named": true
+        },
+        {
+          "type": "tc_infix",
+          "named": true
+        },
+        {
+          "type": "word",
           "named": true
         }
       ]
@@ -358,7 +395,15 @@
         "required": false,
         "types": [
           {
+            "type": "ident",
+            "named": true
+          },
+          {
             "type": "int",
+            "named": true
+          },
+          {
+            "type": "tc_infix",
             "named": true
           }
         ]
@@ -413,6 +458,10 @@
           "named": true
         },
         {
+          "type": "ptr",
+          "named": true
+        },
+        {
           "type": "reg",
           "named": true
         }
@@ -432,6 +481,10 @@
           "named": true
         },
         {
+          "type": "flag",
+          "named": true
+        },
+        {
           "type": "word",
           "named": true
         }
@@ -448,9 +501,17 @@
     "named": true,
     "fields": {
       "lhs": {
-        "multiple": false,
+        "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
           {
             "type": "ident",
             "named": true
@@ -498,6 +559,14 @@
             "named": false
           },
           {
+            "type": "<<",
+            "named": false
+          },
+          {
+            "type": ">>",
+            "named": false
+          },
+          {
             "type": "^",
             "named": false
           },
@@ -508,9 +577,17 @@
         ]
       },
       "rhs": {
-        "multiple": false,
+        "multiple": true,
         "required": true,
         "types": [
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
           {
             "type": "ident",
             "named": true
@@ -537,10 +614,6 @@
   },
   {
     "type": "!",
-    "named": false
-  },
-  {
-    "type": "#",
     "named": false
   },
   {
@@ -604,7 +677,39 @@
     "named": false
   },
   {
+    "type": "<<",
+    "named": false
+  },
+  {
+    "type": "=",
+    "named": false
+  },
+  {
+    "type": ">>",
+    "named": false
+  },
+  {
+    "type": "BYTE",
+    "named": false
+  },
+  {
+    "type": "DWORD",
+    "named": false
+  },
+  {
     "type": "OFFSET",
+    "named": false
+  },
+  {
+    "type": "PTR",
+    "named": false
+  },
+  {
+    "type": "QWORD",
+    "named": false
+  },
+  {
+    "type": "WORD",
     "named": false
   },
   {
@@ -618,10 +723,6 @@
   {
     "type": "^",
     "named": false
-  },
-  {
-    "type": "address",
-    "named": true
   },
   {
     "type": "bits",
@@ -643,6 +744,10 @@
   {
     "type": "dword",
     "named": false
+  },
+  {
+    "type": "flag",
+    "named": true
   },
   {
     "type": "float",
