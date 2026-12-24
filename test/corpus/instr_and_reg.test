@@ -454,3 +454,36 @@ LDR A3, [A2], V3, LSL#2
       (instruction
         (word))
       (int))))
+
+==========
+Instruction -- Instruction with dot in the middle (RVV)
+==========
+vse32.v v8, (a2)
+---
+(program
+  (instruction
+    kind: (op)
+    (ident
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word)))))
+
+==========
+Instruction -- Instruction with mask flag (RVV)
+==========
+vle32 v4, (a3), v0.t
+---
+(program
+  (instruction
+    (op)
+    (ident
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word)))
+    (ident
+      (reg
+        (flag)))))
