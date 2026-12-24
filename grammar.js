@@ -45,7 +45,7 @@ module.exports = grammar({
                 ),
             ),
         const: $ => seq('const', field('name', $.word), field('value', $._tc_expr)),
-        instruction: $ => seq(field('kind', $.word), choice(repeatSep(',', $._expr), repeat($._tc_expr))),
+        instruction: $ => prec.left(1, seq(field('kind', $.word), choice(repeatSep(',', $._expr), repeat($._tc_expr)))),
         _expr: $ => choice($.ptr, $.ident, $.int, $.string, $.float, $.list, seq(choiceBetweenCase('offset'), $.word)),
 
         // ARMv7
@@ -88,13 +88,22 @@ module.exports = grammar({
                     $.int,
                     ']',
                 ),
-                // Aarch64
+                // Aarch64 and ARMv7
                 seq(
                     '[',
                     $.reg,
-                    optional(seq(',', $.int)),
+                    optional(seq(',', choice($.int, seq($.reg, optional(seq(',', $.instruction, $.int)))))),
                     ']',
                     optional('!'),
+                ),
+                prec.right(
+                    1,
+                    seq(
+                        '[',
+                        $.reg,
+                        ']',
+                        optional(seq(',', choice($.int, seq($.reg, optional(seq(',', $.instruction, $.int)))))),
+                    ),
                 ),
             ),
         // Turing Complete
