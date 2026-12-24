@@ -369,3 +369,31 @@ movq $rax, 4(, %rdi, 8)
     (ptr
       (int)
       (reg))))
+
+==========
+Instruction -- mov from offset label (GAS x86)
+==========
+mov rsi, offset notImplemented
+---
+
+(program
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (word)))
+
+==========
+Instruction -- mov from offset label (GAS x86)
+==========
+mov rsi, OFFSET notImplemented
+---
+
+(program
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (word)))

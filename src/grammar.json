@@ -392,6 +392,28 @@
         {
           "type": "SYMBOL",
           "name": "list"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "offset"
+                },
+                {
+                  "type": "STRING",
+                  "value": "OFFSET"
+                }
+              ]
+            },
+            {
+              "type": "SYMBOL",
+              "name": "word"
+            }
+          ]
         }
       ]
     },

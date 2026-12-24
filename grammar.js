@@ -46,7 +46,7 @@ module.exports = grammar({
             ),
         const: $ => seq('const', field('name', $.word), field('value', $._tc_expr)),
         instruction: $ => seq(field('kind', $.word), choice(repeatSep(',', $._expr), repeat($._tc_expr))),
-        _expr: $ => choice($.ptr, $.ident, $.int, $.string, $.float, $.list),
+        _expr: $ => choice($.ptr, $.ident, $.int, $.string, $.float, $.list, seq(choiceBetweenCase('offset'), $.word)),
 
         // ARMv7
         list: $ =>
@@ -171,4 +171,10 @@ function sep(separator, ...rules) {
     parts.push(separator, rules[i]);
   }
   return seq(...parts);
+}
+
+function choiceBetweenCase(...values) {
+  return choice(
+    ...values.flatMap(v => [String(v).toLowerCase(), String(v).toUpperCase()])
+  );
 }

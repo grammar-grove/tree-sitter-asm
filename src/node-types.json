@@ -102,6 +102,10 @@
         {
           "type": "tc_infix",
           "named": true
+        },
+        {
+          "type": "word",
+          "named": true
         }
       ]
     }
@@ -493,6 +497,10 @@
     "named": false
   },
   {
+    "type": "OFFSET",
+    "named": false
+  },
+  {
     "type": "[",
     "named": false
   },
@@ -536,6 +544,10 @@
   {
     "type": "meta_ident",
     "named": true
+  },
+  {
+    "type": "offset",
+    "named": false
   },
   {
     "type": "ptr",
