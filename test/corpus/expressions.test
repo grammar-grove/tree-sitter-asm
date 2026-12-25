@@ -259,3 +259,76 @@ andis. 4, 4, 0x80
     (int)
     (int)
     (int)))
+
+==================
+Shift names as symbols and a spaced shift amount
+==================
+call ror
+.globl asr
+eor r0, r0, r1, lsr #8 - (\c - 2)
+ldr r5, [r2], #4           @ src
+---
+
+(program
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word))))
+  (meta
+    kind: (meta_ident)
+    (ident
+      (reg
+        (word))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (shift
+      kind: (word)
+      (tc_infix
+        lhs: (int)
+        rhs: (tc_infix
+          lhs: (ident
+            (reg))
+          rhs: (int)))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word))
+      (int)))
+  (line_comment))
+
+==================
+A size keyword among space-separated operands
+==================
+_DATA SEGMENT DWORD USE32 PUBLIC 'DATA'
+---
+
+(program
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (string)))

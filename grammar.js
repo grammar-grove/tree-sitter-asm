@@ -1,3 +1,6 @@
+const SHIFTS = ["lsl", "lsr", "asr", "ror"];
+const EXTENDS = ["uxtw", "sxtw", "sxtx"];
+
 module.exports = grammar({
   name: "asm",
   extras: ($) => [/ |\t|\r/, $.line_comment, $.block_comment],
@@ -25,11 +28,17 @@ module.exports = grammar({
       ),
     // NASM `times 8 db 1, 2`
     times: ($) => seq("times", field("count", $._tc_expr), $.instruction),
-    // NASM and MASM name data without a colon, `msg db "a", 0`
+    // NASM and MASM name data without a colon, `msg db "a", 0`. The first value is no address, so that
+    // `_DATA SEGMENT DWORD` does not read `DWORD` as the size of one
     data_definition: ($) =>
       prec.dynamic(
         -1,
-        seq(field("name", alias($.op, $.word)), field("kind", $.word), $._expr, repeat1(seq(",", $._expr))),
+        seq(
+          field("name", alias($.op, $.word)),
+          field("kind", $.word),
+          choice($._tc_expr, $.float, $.unary_expr),
+          repeat1(seq(",", $._expr)),
+        ),
       ),
     // A C preprocessor macro used as a statement, `SEG(A|B, 0)`, told by its capital letters
     macro_call: ($) =>
@@ -115,14 +124,21 @@ module.exports = grammar({
     // `%hi(sym)`, `%lo(%neg(%gp_rel(f)))`, and the `%(\index)` of a macro body
     relocation: ($) => seq($._relocation_start, $._tc_expr, ")"),
     _relocation_start: (_) => /%((hi|lo|higher|highest|neg|call16|gp_rel|(got|tprel|dtprel|pcrel)[a-z0-9_]*)?)\(/,
-    // ARM shifted operand, `r3, lsr r12`
-    shift: ($) =>
-      prec.right(
-        seq(
-          field("kind", alias(choiceBetweenCase("lsl", "lsr", "asr", "ror", "uxtw", "sxtw", "sxtx"), $.word)),
-          optional(choice(alias($._shift_register, $.reg), $.int, $._symbolic_offset)),
-        ),
-      ),
+    // ARM shifted operand, `r3, lsr r12`; an extend needs no amount, `w9, uxtw`
+    shift: ($) => {
+      const kind = (names) => field("kind", alias(choiceBetweenCase(...names), $.word));
+      const amount = choice(
+        alias($._shift_register, $.reg),
+        $.int,
+        $._symbolic_offset,
+        alias($._shift_infix, $.tc_infix),
+      );
+      // without an amount a shift name is a symbol, `call ror`
+      return prec.right(1, choice(seq(kind(SHIFTS), amount), seq(kind(EXTENDS), optional(amount))));
+    },
+    // `#8 - (n)`; written with blanks, which `_symbolic_offset` cannot take without swallowing comments
+    _shift_infix: ($) =>
+      seq(field("lhs", $.int), field("op", choice("+", "-", "*")), field("rhs", choice($.int, $._parenthesized))),
     _shift_register: ($) => choice($.word, $._macro_parameter),
 
     // ARMv7
@@ -250,7 +266,14 @@ module.exports = grammar({
     _type_operand: (_) => /@[a-z_]+/, // ELF `@function`, `@progbits`
     flag: ($) => /[a-zA-Z0-9_]+\.t/, // RISC-V vector mask flag
     reg: ($) =>
-      choice($._reg, $.word, $.address, $.flag, $._macro_parameter, alias(choiceBetweenCase("offset"), $.word)),
+      choice(
+        $._reg,
+        $.word,
+        $.address,
+        $.flag,
+        $._macro_parameter,
+        alias(choiceBetweenCase("offset", ...SHIFTS), $.word),
+      ),
     meta_ident: ($) => /\.[a-z_][a-z0-9_]*/,
     // with an ELF relocation suffix (`printf@PLT`) or an AArch64 relocation prefix (`:lo12:tab`)
     _ident: ($) => /(:[a-z0-9_]+:)?[a-zA-Z_0-9.]([a-zA-Z_0-9.]|\\\(\)|\\[a-zA-Z0-9_@]+)*(@[A-Za-z]+)*/,

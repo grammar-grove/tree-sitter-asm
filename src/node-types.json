@@ -817,6 +817,10 @@
         {
           "type": "reg",
           "named": true
+        },
+        {
+          "type": "tc_infix",
+          "named": true
         }
       ]
     }
