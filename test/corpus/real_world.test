@@ -1,0 +1,128 @@
+==========
+ARM comments and writeback
+==========
+@ a comment
+        ldm r0!, {r4, r5} @ another
+---
+
+(program
+  (line_comment)
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (list
+      (reg
+        (word))
+      (reg
+        (word))))
+  (line_comment))
+
+==========
+Vector arrangements and lanes
+==========
+        ld1 {v0.16b, v1.16b}, [x1], x2
+        smlal v0.4s, v20.4h, v0.h[1]
+        vld1.8 {d24[],d29[]}, [r0, :64], r3
+        ldr q3, [x3, #OFFSET]
+---
+
+(program
+  (instruction
+    (word)
+    (list
+      (reg)
+      (reg))
+    (ptr
+      (reg
+        (word))
+      (reg
+        (word))))
+  (instruction
+    (word)
+    (ident)
+    (ident)
+    (ident)
+    (int))
+  (instruction
+    (word)
+    (list
+      (reg
+        (word))
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word))))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ptr
+      (reg
+        (word)))))
+
+==========
+Keyword operands and macro syntax
+==========
+function ff_abs_neon, export=1
+const factors, align=4
+.macro clip min, regs:vararg
+.if \n >= 8 || \hi == 0
+\type\()_done:
+        sqxtn \out\().4h, v18.4s
+---
+
+(program
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (int))
+  (const
+    (word)
+    (ident
+      (reg
+        (word)))
+    (int))
+  (meta
+    (meta_ident)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word))))
+  (meta
+    (meta_ident)
+    (tc_infix
+      (tc_infix
+        (ident
+          (reg))
+        (int))
+      (tc_infix
+        (ident
+          (reg))
+        (int))))
+  (label
+    (ident))
+  (instruction
+    (word)
+    (ident
+      (reg))
+    (ident)))
