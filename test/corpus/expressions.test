@@ -1,0 +1,261 @@
+==================
+Arithmetic in AT&T displacements and immediates
+==================
+lea -1(%rdi,%rdx), %rdi
+mov %ax, (-1-2)(%rdi,%rdx)
+addl $4f-1b, (%esp)
+mov -flags, %eax
+---
+
+(program
+  (instruction
+    kind: (word)
+    (ptr
+      disp: (int)
+      base: (reg)
+      index: (reg))
+    (ident
+      (reg)))
+  (instruction
+    kind: (word)
+    (ident
+      (reg))
+    (ptr
+      disp: (tc_infix
+        lhs: (int)
+        rhs: (int))
+      base: (reg)
+      index: (reg)))
+  (instruction
+    kind: (word)
+    (tc_infix
+      lhs: (int)
+      rhs: (ident
+        (reg
+          (word))))
+    (ptr
+      (reg)))
+  (instruction
+    kind: (word)
+    (unary_expr
+      (ident
+        (reg
+          (word))))
+    (ident
+      (reg))))
+
+==================
+Relocation operators and prefix operators
+==================
+lui $3, %hi(%neg(%gp_rel(f)))
+.if !\inner && !\simple
+ldr r2, =(1 << 13)
+---
+
+(program
+  (instruction
+    kind: (word)
+    (int)
+    (relocation
+      (relocation
+        (relocation
+          (ident
+            (reg
+              (word)))))))
+  (meta
+    kind: (meta_ident)
+    (unary_expr
+      (tc_infix
+        lhs: (ident
+          (reg))
+        rhs: (unary_expr
+          (ident
+            (reg))))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (tc_infix
+      lhs: (int)
+      rhs: (int))))
+
+==================
+ARM shifted operands
+==================
+pkhbt r8, r4, r5, lsl #16
+mov r3, r3, lsr r12
+add x6, x6, w9, uxtw
+---
+
+(program
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (shift
+      kind: (word)
+      (int)))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (shift
+      kind: (word)
+      (reg
+        (word))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (shift
+      kind: (word))))
+
+==================
+Data named without a colon
+==================
+msg db "a", 0
+table: times 8 db 1, 2
+---
+
+(program
+  (data_definition
+    name: (word)
+    kind: (word)
+    (string)
+    (int))
+  (label
+    (ident)
+    (times
+      count: (int)
+      (instruction
+        kind: (word)
+        (int)
+        (int)))))
+
+==================
+C preprocessor macro statements and continued directives
+==================
+#if defined(A) \
+ || defined(B)
+SEG(A|B, 0)
+---
+
+(program
+  (line_comment)
+  (macro_call
+    (tc_infix
+      lhs: (ident
+        (reg
+          (word)))
+      rhs: (ident
+        (reg
+          (word))))
+    (int)))
+
+==================
+Macro bodies
+==================
+\filter
+\op\()4 d0, d1
+.Lbi\@:
+vld1.32 {q\i}, [r2]
+vmul.s16 q0, q1, d1[\idx - 4]
+b X(ff_\type\()_neon)
+innerloop , preload
+---
+
+(program
+  (instruction
+    kind: (word))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word))))
+  (label
+    (ident))
+  (instruction
+    kind: (word)
+    (list
+      (reg))
+    (ptr
+      (reg
+        (word))))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word)))
+    (tc_infix
+      lhs: (ident
+        (reg))
+      rhs: (int)))
+  (instruction
+    kind: (word)
+    (ptr
+      disp: (ident
+        (reg
+          (word)))
+      (ident)))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))))
+
+==================
+Post-increment, pre-decrement and branch hints
+==================
+move.l (%sp)+, -(%sp)
+beq- cr7, 1f
+andis. 4, 4, 0x80
+---
+
+(program
+  (instruction
+    kind: (word)
+    (ptr
+      (reg))
+    (ptr
+      (reg)))
+  (instruction
+    kind: (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word))))
+  (instruction
+    kind: (word)
+    (int)
+    (int)
+    (int)))

@@ -20,9 +20,15 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 One grammar covers several assemblers, so it is deliberately loose. These leave `ERROR` nodes:
 
-- NASM and MASM data definitions with a bare name (`msg db "a", 0`); write `msg: db "a", 0`.
-- Token pasting in GAS macros (`\x\()s`) and unary minus before a symbol (`-flags`).
-- Arguments to C preprocessor macros used as statements (`SEG(A|B, 0)`).
+- A preprocessor or assembler macro written before an instruction (`A bic r0, r1`): nothing tells it apart from the
+  instruction itself.
+- SuperH `@r1` operands and `!` comments, which clash with the ARM `@` comment and writeback.
+- A C preprocessor macro used as a statement is only read when its name is in capitals, as `SEG(A|B, 0)`; a lowercase
+  one looks like an instruction with a parenthesised operand.
+- `.macro` parameters separated by spaces, and a `#` immediate with a space inside its arithmetic (`#4 * N`): a space
+  also separates operands in some of the dialects.
+- NASM `%if` expressions and `%1` parameters; [tree-sitter-nasm](https://github.com/grammar-grove/tree-sitter-nasm) is
+  the grammar for NASM sources.
 
 ## Develop
 

@@ -5,11 +5,36 @@ module.exports = grammar({
     [$._expr, $.address],
     [$._expr, $._tc_expr],
     [$._expr, $.reg],
+    [$.data_definition, $.reg],
   ],
 
   rules: {
     program: ($) => seq(repeat("\n"), repeatSep(repeat1("\n"), $._item)),
-    _item: ($) => choice($.meta, $.label, $.const, $.instruction, $.macro, $.end_macro, $.bit_declaration),
+    _item: ($) =>
+      choice(
+        $.meta,
+        $.label,
+        $.const,
+        $.instruction,
+        $.macro,
+        $.end_macro,
+        $.bit_declaration,
+        $.data_definition,
+        $.macro_call,
+        $.times,
+      ),
+    // NASM `times 8 db 1, 2`
+    times: ($) => seq("times", field("count", $._tc_expr), $.instruction),
+    // NASM and MASM name data without a colon, `msg db "a", 0`
+    data_definition: ($) =>
+      prec.dynamic(
+        -1,
+        seq(field("name", alias($.op, $.word)), field("kind", $.word), $._expr, repeat1(seq(",", $._expr))),
+      ),
+    // A C preprocessor macro used as a statement, `SEG(A|B, 0)`, told by its capital letters
+    macro_call: ($) =>
+      prec.right(seq($._macro_call_start, optional(seq($._expr, repeat(seq(",", $._expr)))), ")", optional(":"))),
+    _macro_call_start: (_) => /[A-Z_][A-Z0-9_]*\(/,
     macro: ($) =>
       seq(
         field("macro_start", $.macro_mark),
@@ -38,9 +63,10 @@ module.exports = grammar({
             alias($.op, $.ident),
             alias($._ident, $.ident),
             alias($._macro_parameter, $.ident),
+            alias("times", $.ident),
           ),
           ":",
-          optional(choice(seq("(", $.ident, ")"), $.meta, $.instruction)),
+          optional(choice(seq("(", $.ident, ")"), $.meta, $.instruction, $.times)),
         ),
         seq("label", field("name", alias(choice($.op, $.word), $.word))),
       ),
@@ -57,8 +83,10 @@ module.exports = grammar({
       prec.left(
         1,
         seq(
-          field("kind", alias($.op, $.word)),
-          choice(repeatSep(",", choice($._expr, $._keyword_argument)), repeat($._tc_expr)),
+          // a macro argument may name the instruction, `\op\()4 d0, d1`
+          field("kind", choice(alias($.op, $.word), alias($._macro_parameter, $.word))),
+          // a macro invocation may leave its first argument empty, `innerloop , preload`
+          choice(seq(optional(","), repeatSep(",", choice($._expr, $._keyword_argument))), repeat($._tc_expr)),
         ),
       ),
     _expr: ($) =>
@@ -74,15 +102,36 @@ module.exports = grammar({
         // ARM base register writeback, `ldm r0!, {r4}`
         seq($.ident, token.immediate("!")),
         $.tc_infix,
-        seq(optional(choice("$", "*")), "(", $._tc_expr, ")"),
+        $._parenthesized,
+        seq(choice("$", "*", "="), $._parenthesized),
+        $.unary_expr,
+        $.relocation,
+        $.shift,
         prec.dynamic(1, seq(choiceBetweenCase("offset"), $.word)),
       ),
+
+    // `-flags`, `~MASK`, `!\flag`
+    unary_expr: ($) => prec(6, seq(field("op", choice("-", "~", "!")), $._tc_expr)),
+    // `%hi(sym)`, `%lo(%neg(%gp_rel(f)))`, and the `%(\index)` of a macro body
+    relocation: ($) => seq($._relocation_start, $._tc_expr, ")"),
+    _relocation_start: (_) => /%((hi|lo|higher|highest|neg|call16|gp_rel|(got|tprel|dtprel|pcrel)[a-z0-9_]*)?)\(/,
+    // ARM shifted operand, `r3, lsr r12`
+    shift: ($) =>
+      prec.right(
+        seq(
+          field("kind", alias(choiceBetweenCase("lsl", "lsr", "asr", "ror", "uxtw", "sxtw", "sxtx"), $.word)),
+          optional(choice(alias($._shift_register, $.reg), $.int, $._symbolic_offset)),
+        ),
+      ),
+    _shift_register: ($) => choice($.word, $._macro_parameter),
 
     // ARMv7
     list: ($) => seq("{", optional(seq($._list_item, repeat(seq(choice(",", "-"), $._list_item)), optional(","))), "}"),
     // NEON and SVE registers carry their arrangement, `v0.16b`
-    _list_item: ($) => seq(choice($.reg, alias($._vector_reg, $.reg)), optional($._lane)),
-    _lane: ($) => seq(token.immediate("["), optional(choice($.int, $.ident)), "]"),
+    _list_item: ($) => seq(choice($.reg, alias($._vector_reg, $.reg), alias($._pasted_reg, $.reg)), optional($._lane)),
+    _lane: ($) => seq(token.immediate("["), optional($._tc_expr), "]"),
+    // a register number from a macro argument, `{q\i}`
+    _pasted_reg: (_) => /[a-z]+\\[a-zA-Z0-9_]+/,
     _vector_reg: (_) => /([a-z]|\\[a-zA-Z0-9_]+)([a-z0-9_]|\\\(\)|\\[a-zA-Z0-9_]+)*\.[0-9]*[a-z]/,
 
     ptr: ($) =>
@@ -103,25 +152,31 @@ module.exports = grammar({
         prec(
           2,
           seq(
-            field("disp", optional(choice($.int, $.ident, $.tc_infix))),
+            field("disp", optional(choice($.int, $.ident, $.tc_infix, $.relocation, $._parenthesized))),
             "(",
             choice(
               $.reg,
-              sep(
-                ",",
+              seq(
                 field("base", optional($.reg)),
+                ",",
                 field("index", $.reg),
-                field("scale", optional(choice("1", "2", "4", "8"))),
+                optional(seq(",", field("scale", optional(choice("1", "2", "4", "8"))))),
               ),
             ),
             ")",
           ),
         ),
         seq("*", "rel", "[", $.int, "]"),
+        // a C preprocessor macro naming a symbol, `X(ff_\type\()_neon)`
+        seq(field("disp", $.ident), "(", alias($._pasted_ident, $.ident), ")"),
+        // Motorola pre-decrement and post-increment in GNU as, `-(%sp)`, `(%sp)+`
+        prec(3, seq("-", "(", $.reg, ")")),
+        prec(3, seq("(", $.reg, ")", token.immediate("+"))),
         // Aarch64 and ARMv7
         seq("[", $.reg, optional(seq(",", $._offset)), "]", optional("!")),
         prec.right(1, seq("[", $.reg, "]", optional(seq(",", $._offset)))),
       ),
+    _pasted_ident: (_) => /[A-Za-z_][A-Za-z0-9_]*(\\(\(\)|[A-Za-z0-9_]+)[A-Za-z0-9_]*)+/,
     _offset: ($) =>
       prec.right(
         1,
@@ -131,7 +186,9 @@ module.exports = grammar({
     _symbolic_offset: (_) =>
       token(prec(1, choice(/#[ \t]*[A-Za-z_(\\][^\]\n,]*/, /#-?[0-9]+[*+-][^\]\n,]*/, /#[ \t]+-?[0-9]+/, /:[0-9]+/))),
     // Turing Complete
-    _tc_expr: ($) => choice($.ident, $.int, $.string, $.tc_infix, seq("(", $._tc_expr, ")")),
+    _tc_expr: ($) => choice($.ident, $.int, $.string, $.tc_infix, $.relocation, $._parenthesized),
+    // a prefix operator is not read between space-separated operands, where `a -1` is two of them
+    _parenthesized: ($) => seq("(", choice($._tc_expr, $.unary_expr), ")"),
     tc_infix: ($) =>
       choice(
         ...[
@@ -154,7 +211,12 @@ module.exports = grammar({
           [">", -1],
           ["<=", -1],
           [">=", -1],
-        ].map(([op, p]) => prec.left(p, seq(field("lhs", $._tc_expr), field("op", op), field("rhs", $._tc_expr)))),
+        ].map(([op, p]) => {
+          // A minus sign written against its left side is subtraction, not the sign of a number: `4f-1b`
+          const operator = op === "-" ? choice(op, alias(token.immediate(prec(3, "-")), "-")) : op;
+          const rhs = field("rhs", choice($._tc_expr, $.unary_expr));
+          return prec.left(p, seq(field("lhs", $._tc_expr), field("op", operator), rhs));
+        }),
       ),
     bit_declaration: ($) => seq("[", "bits", $.int, "]"),
     // The `#` form outranks a `#` comment of the same start; without the higher precedence a comment after an
@@ -176,7 +238,9 @@ module.exports = grammar({
       ),
 
     // may have a macro parameter pasted onto it, `smull\i`
-    op: ($) => /[A-Za-z_]([A-Za-z0-9_]|\\\(\)|\\[A-Za-z0-9_]+)*(\.([A-Za-z0-9_]|\\\(\)|\\[A-Za-z0-9_]+)+)*/,
+    // also PowerPC record forms and branch hints (`andis.`, `beq-`) and SuperH `cmp/eq`
+    op: ($) =>
+      /[A-Za-z_]([A-Za-z0-9_]|\\\(\)|\\[A-Za-z0-9_]+)*(\.([A-Za-z0-9_]|\\\(\)|\\[A-Za-z0-9_]+)+)*(\/[a-z]+|\.|[+-])?/,
     word: ($) => /[a-zA-Z0-9_]+/,
     macro_mark: ($) => /%[a-zA-Z0-9_]+/,
     _reg: ($) => /%?[a-z0-9]+/,
@@ -189,26 +253,18 @@ module.exports = grammar({
       choice($._reg, $.word, $.address, $.flag, $._macro_parameter, alias(choiceBetweenCase("offset"), $.word)),
     meta_ident: ($) => /\.[a-z_][a-z0-9_]*/,
     // with an ELF relocation suffix (`printf@PLT`) or an AArch64 relocation prefix (`:lo12:tab`)
-    _ident: ($) => /(:[a-z0-9_]+:)?[a-zA-Z_0-9.]([a-zA-Z_0-9.]|\\\(\)|\\[a-zA-Z0-9_]+)*(@[A-Za-z]+)*/,
+    _ident: ($) => /(:[a-z0-9_]+:)?[a-zA-Z_0-9.]([a-zA-Z_0-9.]|\\\(\)|\\[a-zA-Z0-9_@]+)*(@[A-Za-z]+)*/,
     ident: ($) => choice($._ident, $.meta_ident, $.reg, $._type_operand),
 
     // ARM starts a comment with `@`, told from `@function` by the blank after it
-    line_comment: ($) => choice(token(seq("#", /.*/)), /(\/\/|;).*/, /@([ \t@].*)?/),
+    // a `#` preprocessor line may continue over a backslash
+    line_comment: ($) => choice(token(seq("#", /([^\\\n]|\\(.|\r?\n))*/)), /(\/\/|;).*/, /@([ \t@].*)?/),
     block_comment: ($) => token(seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/")),
   },
 });
 
 function repeatSep(separator, rule) {
   return optional(seq(rule, repeat(seq(separator, rule)), optional(separator)));
-}
-
-function sep(separator, ...rules) {
-  if (rules.length === 0) return optional();
-  let parts = [rules[0]];
-  for (let i = 1; i < rules.length; i++) {
-    parts.push(separator, rules[i]);
-  }
-  return seq(...parts);
 }
 
 function choiceBetweenCase(...values) {

@@ -13,6 +13,13 @@
 (const
   name: (word) @constant)
 
+(data_definition
+  name: (word) @label
+  kind: (word) @function.builtin)
+
+(shift
+  kind: (word) @function.builtin)
+
 ; Comments
 [
   (line_comment)
@@ -46,6 +53,7 @@
   "rel"
   "label"
   "const"
+  "times"
 ] @keyword
 
 ; Operators & Punctuation
@@ -60,6 +68,8 @@
   "&"
   "<<"
   ">>"
+  "~"
+  "!"
 ] @operator
 
 [
