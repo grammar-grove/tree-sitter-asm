@@ -576,3 +576,29 @@ Instruction -- macro
     (int))
   (end_macro
     (macro_mark)))
+
+==========
+offset as a symbol name
+==========
+.quad offset
+mov eax, offset
+push offset msg
+---
+
+(program
+  (meta
+    (meta_ident)
+    (ident
+      (reg
+        (word))))
+  (instruction
+    (word)
+    (ident
+      (reg
+        (word)))
+    (ident
+      (reg
+        (word))))
+  (instruction
+    (word)
+    (word)))

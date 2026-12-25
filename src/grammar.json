@@ -631,26 +631,30 @@
           ]
         },
         {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "STRING",
-                  "value": "offset"
-                },
-                {
-                  "type": "STRING",
-                  "value": "OFFSET"
-                }
-              ]
-            },
-            {
-              "type": "SYMBOL",
-              "name": "word"
-            }
-          ]
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "offset"
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "OFFSET"
+                  }
+                ]
+              },
+              {
+                "type": "SYMBOL",
+                "name": "word"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1819,6 +1823,24 @@
         {
           "type": "SYMBOL",
           "name": "_macro_parameter"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "offset"
+              },
+              {
+                "type": "STRING",
+                "value": "OFFSET"
+              }
+            ]
+          },
+          "named": true,
+          "value": "word"
         }
       ]
     },
@@ -1919,6 +1941,10 @@
     [
       "_expr",
       "_tc_expr"
+    ],
+    [
+      "_expr",
+      "reg"
     ]
   ],
   "precedences": [],

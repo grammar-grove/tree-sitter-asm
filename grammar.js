@@ -4,6 +4,7 @@ module.exports = grammar({
   conflicts: ($) => [
     [$._expr, $.address],
     [$._expr, $._tc_expr],
+    [$._expr, $.reg],
   ],
 
   rules: {
@@ -49,7 +50,7 @@ module.exports = grammar({
         $.list,
         $.tc_infix,
         seq(optional(choice("$", "*")), "(", $._tc_expr, ")"),
-        seq(choiceBetweenCase("offset"), $.word),
+        prec.dynamic(1, seq(choiceBetweenCase("offset"), $.word)),
       ),
 
     // ARMv7
@@ -145,7 +146,8 @@ module.exports = grammar({
     _macro_parameter: (_) => /\\[a-zA-Z0-9_@]+/, // GAS `\name` inside `.macro`
     _type_operand: (_) => /@[a-z_]+/, // ELF `@function`, `@progbits`
     flag: ($) => /[a-zA-Z0-9_]+\.t/, // RISC-V vector mask flag
-    reg: ($) => choice($._reg, $.word, $.address, $.flag, $._macro_parameter),
+    reg: ($) =>
+      choice($._reg, $.word, $.address, $.flag, $._macro_parameter, alias(choiceBetweenCase("offset"), $.word)),
     meta_ident: ($) => /\.[a-z_][a-z0-9_]*/,
     // with an ELF relocation suffix (`printf@PLT`) or an AArch64 relocation prefix (`:lo12:tab`)
     _ident: ($) => /(:[a-z0-9_]+:)?[a-zA-Z_0-9.]+(@[A-Za-z]+)?/,
