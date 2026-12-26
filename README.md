@@ -18,17 +18,17 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-One grammar covers several assemblers, so it is deliberately loose. These leave `ERROR` nodes:
+One grammar covers several assemblers, so it is deliberately loose. These leave `ERROR` nodes or a wrong tree:
 
-- A preprocessor or assembler macro written before an instruction (`A bic r0, r1`): nothing tells it apart from the
-  instruction itself.
+- A preprocessor or assembler macro written before an instruction: nothing tells it apart from the instruction itself,
+  so `A bic r0, r1` is read as a data definition and `A(x) bic r0, r1` is an error.
 - SuperH `@r1` operands and `!` comments, which clash with the ARM `@` comment and writeback.
 - A C preprocessor macro used as a statement is only read when its name is in capitals, as `SEG(A|B, 0)`; a lowercase
   one looks like an instruction with a parenthesised operand.
-- `.macro` parameters separated by spaces, and a `#` immediate with a space inside its arithmetic (`#4 * N`): a space
-  also separates operands in some of the dialects.
-- NASM `%if` expressions and `%1` parameters; [tree-sitter-nasm](https://github.com/grammar-grove/tree-sitter-nasm) is
-  the grammar for NASM sources.
+- `.macro` parameters separated by spaces, and a `#` immediate with a space inside its arithmetic in a memory operand
+  (`[r1, #4 * N]`): a space also separates operands in some of the dialects.
+- NASM `%if` expressions with operators (`%if X == 1`), `%%` local labels and a parameter used as a label (`%1:`);
+  [tree-sitter-nasm](https://github.com/grammar-grove/tree-sitter-nasm) is the grammar for NASM sources.
 
 ## Develop
 
